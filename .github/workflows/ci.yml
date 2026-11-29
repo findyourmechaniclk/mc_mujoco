@@ -49,18 +49,25 @@ jobs:
             registries:
             - repo: mc-rtc/vcpkg-registry
               packages: [ spacevecalg, rbdyn, eigen-qld, sch-core, tasks, mc-rbdyn-urdf, mc-rtc-data, eigen-quadprog, state-observation, hpp-spline, mc-rtc ]
+    - name: Cache MuJoCo dependency
+      uses: actions/cache@v4
+      with:
+        path: /opt/mujoco
+        key: ${{ runner.os }}-mujoco-${{ hashFiles('MUJOCO_VERSION') }}
     - name: Install MuJoCo
       shell: bash
       run: |
         set -x
         set -e
-        mkdir -p /opt
-        cd /opt
-        MUJOCO_VERSION=$(cat $GITHUB_WORKSPACE/MUJOCO_VERSION | tr -d '[:space:]')
-        wget --quiet https://github.com/deepmind/mujoco/releases/download/${MUJOCO_VERSION}/mujoco-${MUJOCO_VERSION}-linux-x86_64.tar.gz
-        tar xzf mujoco-${MUJOCO_VERSION}-linux-x86_64.tar.gz
-        mv mujoco-${MUJOCO_VERSION} mujoco
-        rm -rf *.tar.gz
+        if [ ! -d /opt/mujoco ]; then
+          mkdir -p /opt
+          cd /opt
+          MUJOCO_VERSION=$(cat $GITHUB_WORKSPACE/MUJOCO_VERSION | tr -d '[:space:]')
+          wget --quiet https://github.com/deepmind/mujoco/releases/download/${MUJOCO_VERSION}/mujoco-${MUJOCO_VERSION}-linux-x86_64.tar.gz
+          tar xzf mujoco-${MUJOCO_VERSION}-linux-x86_64.tar.gz
+          mv mujoco-${MUJOCO_VERSION} mujoco
+          rm -rf *.tar.gz
+        fi
         echo "MUJOCO_ROOT_DIR=/opt/mujoco" >> $GITHUB_ENV
     - name: Build and test
       uses: jrl-umi3218/github-actions/build-cmake-project@master
